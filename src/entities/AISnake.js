@@ -3,8 +3,8 @@ import Snake from './Snake.js';
 import { AI_SPEED, AI_TURN_SPEED, AI_DETECTION_RANGE, AI_WANDER_TIME } from '../config.js';
 
 export default class AISnake extends Snake {
-  constructor(scene, x, y, color) {
-    super(scene, x, y, color);
+  constructor(scene, x, y, skin) {
+    super(scene, x, y, skin);
 
     // Override speed for AI
     this.currentSpeed = AI_SPEED;

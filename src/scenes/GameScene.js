@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { WORLD_WIDTH, WORLD_HEIGHT, FOOD_GROWTH_AMOUNT, AI_COUNT, AI_COLORS, COLLISION_RADIUS, RESPAWN_DELAY } from '../config.js';
+import { WORLD_WIDTH, WORLD_HEIGHT, AI_COUNT, COLLISION_RADIUS, RESPAWN_DELAY } from '../config.js';
+import { SKINS, getSkin, getRandomAISkin } from '../config/skins.js';
+import { FOOD_TYPES } from '../config/food.js';
 import Snake from '../entities/Snake.js';
 import AISnake from '../entities/AISnake.js';
 import FoodManager from '../entities/FoodManager.js';
@@ -9,19 +11,50 @@ export default class GameScene extends Phaser.Scene {
     super({ key: 'GameScene' });
   }
 
+  preload() {
+    // This is where you would load custom image files:
+
+    // Snake head images (64x64px):
+    // this.load.image('snake-head-default', 'assets/images/snake-head-default.png');
+    // this.load.image('snake-head-dragon', 'assets/images/snake-head-dragon.png');
+    // this.load.image('snake-head-robot', 'assets/images/snake-head-robot.png');
+    // this.load.image('snake-head-neon', 'assets/images/snake-head-neon.png');
+    // this.load.image('snake-head-golden', 'assets/images/snake-head-golden.png');
+
+    // Food orb images (36x36px):
+    // this.load.image('food-orb-magenta', 'assets/images/food-orb-magenta.png');
+    // this.load.image('food-orb-cyan', 'assets/images/food-orb-cyan.png');
+    // this.load.image('food-orb-yellow', 'assets/images/food-orb-yellow.png');
+    // this.load.image('food-orb-green', 'assets/images/food-orb-green.png');
+    // this.load.image('food-orb-orange', 'assets/images/food-orb-orange.png');
+
+    // For now, we'll generate textures procedurally as placeholders
+    // You can replace these by adding PNG files to public/assets/images/
+  }
+
   create() {
+    // Generate placeholder head textures for all skins
+    this.generateHeadTextures();
+
+    // Generate placeholder food textures
+    this.generateFoodTextures();
+
     // Set world bounds
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    // Create grid background
+    this.createGrid();
 
     // Create particle texture for food eat effects
     this.createParticleTexture();
 
-    // Create the player snake at the center of the world
+    // Create the player snake at the center of the world with default skin
+    const playerSkin = getSkin('default'); // You can change this to any skin!
     this.playerSnake = new Snake(
       this,
       WORLD_WIDTH / 2,
       WORLD_HEIGHT / 2,
-      0x00ffff // Cyan color
+      playerSkin
     );
 
     // Initialize food manager
@@ -51,6 +84,38 @@ export default class GameScene extends Phaser.Scene {
     this.createUI();
   }
 
+  createGrid() {
+    // Create a faint white grid background for spatial awareness
+    const graphics = this.add.graphics();
+    graphics.setDepth(-1000); // Ensure it's behind everything
+
+    // Grid settings
+    const gridSize = 100; // Grid cell size in pixels
+    const lineColor = 0xffffff; // White
+    const lineAlpha = 0.08; // Very faint (8% opacity)
+    const lineWidth = 1;
+
+    // Set line style
+    graphics.lineStyle(lineWidth, lineColor, lineAlpha);
+
+    // Draw vertical lines
+    for (let x = 0; x <= WORLD_WIDTH; x += gridSize) {
+      graphics.moveTo(x, 0);
+      graphics.lineTo(x, WORLD_HEIGHT);
+    }
+
+    // Draw horizontal lines
+    for (let y = 0; y <= WORLD_HEIGHT; y += gridSize) {
+      graphics.moveTo(0, y);
+      graphics.lineTo(WORLD_WIDTH, y);
+    }
+
+    // Stroke all lines at once
+    graphics.strokePath();
+
+    console.log('Grid background created');
+  }
+
   createParticleTexture() {
     // Create a small glowing particle texture
     const graphics = this.add.graphics();
@@ -72,6 +137,93 @@ export default class GameScene extends Phaser.Scene {
 
     graphics.generateTexture('food_particle', 12, 12);
     graphics.destroy();
+  }
+
+  generateHeadTextures() {
+    // Generate head textures for all skins
+    // These are placeholders - replace by loading PNG files in preload()
+
+    Object.values(SKINS).forEach(skin => {
+      // Skip if texture already exists (loaded from file)
+      if (this.textures.exists(skin.headTexture)) return;
+
+      // Generate procedural head texture
+      const graphics = this.add.graphics();
+      const centerX = 32;
+      const centerY = 32;
+
+      // Outer glow
+      graphics.fillStyle(skin.glowColor, 0.15);
+      graphics.fillCircle(centerX, centerY, 32);
+
+      graphics.fillStyle(skin.glowColor, 0.3);
+      graphics.fillCircle(centerX, centerY, 28);
+
+      graphics.fillStyle(skin.bodyColor, 0.5);
+      graphics.fillCircle(centerX, centerY, 24);
+
+      // Main head
+      graphics.fillStyle(skin.bodyColor, 0.9);
+      graphics.fillCircle(centerX, centerY, 20);
+
+      graphics.fillStyle(skin.bodyColor, 1.0);
+      graphics.fillCircle(centerX, centerY, 16);
+
+      // Eyes (positioned to the right - snake faces right)
+      graphics.fillStyle(skin.eyeColor, 1.0);
+      graphics.fillCircle(centerX + 10, centerY - 6, 4); // Top eye
+      graphics.fillCircle(centerX + 10, centerY + 6, 4); // Bottom eye
+
+      // Pupils
+      graphics.fillStyle(skin.pupilColor, 1.0);
+      graphics.fillCircle(centerX + 11, centerY - 6, 2);
+      graphics.fillCircle(centerX + 11, centerY + 6, 2);
+
+      // Generate texture (64x64)
+      graphics.generateTexture(skin.headTexture, 64, 64);
+      graphics.destroy();
+
+      console.log(`Generated head texture: ${skin.headTexture}`);
+    });
+  }
+
+  generateFoodTextures() {
+    // Generate food textures for all food types
+    // These are placeholders - replace by loading PNG files in preload()
+
+    Object.values(FOOD_TYPES).forEach(foodType => {
+      // Skip if texture already exists (loaded from file)
+      if (this.textures.exists(foodType.texture)) return;
+
+      // Generate procedural food texture
+      const graphics = this.add.graphics();
+      const centerX = 18; // Half of 36x36
+      const centerY = 18;
+
+      // Draw glowing neon orb with multiple layers
+      // Outer glow (largest, most transparent)
+      graphics.fillStyle(foodType.glowColor, 0.15);
+      graphics.fillCircle(centerX, centerY, 18);
+
+      graphics.fillStyle(foodType.color, 0.3);
+      graphics.fillCircle(centerX, centerY, 14);
+
+      graphics.fillStyle(foodType.color, 0.5);
+      graphics.fillCircle(centerX, centerY, 10);
+
+      graphics.fillStyle(foodType.color, 0.7);
+      graphics.fillCircle(centerX, centerY, 7);
+
+      // Core bright center
+      graphics.fillStyle(foodType.color, 1.0);
+      graphics.fillCircle(centerX, centerY, 4);
+
+      // Generate texture (36x36)
+      graphics.generateTexture(foodType.texture, 36, 36);
+      graphics.destroy();
+
+      console.log(`Generated food texture: ${foodType.texture}`);
+    });
   }
 
   createUI() {
@@ -167,14 +319,14 @@ export default class GameScene extends Phaser.Scene {
         }
       }
 
-      // Create AI snake with unique color
-      const color = AI_COLORS[i];
-      const aiSnake = new AISnake(this, x, y, color);
+      // Create AI snake with random skin
+      const aiSkin = getRandomAISkin();
+      const aiSnake = new AISnake(this, x, y, aiSkin);
 
       this.aiSnakes.push(aiSnake);
     }
 
-    console.log(`Spawned ${AI_COUNT} AI snakes`);
+    console.log(`Spawned ${AI_COUNT} AI snakes with random skins`);
   }
 
   setupControls() {
@@ -228,8 +380,9 @@ export default class GameScene extends Phaser.Scene {
       this.playerSnake.handleSpeedBoost(boostPressed);
 
       // Check for food collisions with player
-      if (this.foodManager.checkCollision(this.playerSnake)) {
-        this.onFoodEaten();
+      const foodResult = this.foodManager.checkCollision(this.playerSnake);
+      if (foodResult.eaten) {
+        this.onFoodEaten(foodResult.points, foodResult.growthAmount);
       }
 
       // Check player collision with AI snakes
@@ -244,9 +397,10 @@ export default class GameScene extends Phaser.Scene {
       aiSnake.updateAI(time, this.foodManager);
 
       // Check if AI snake ate food
-      if (this.foodManager.checkCollision(aiSnake)) {
+      const foodResult = this.foodManager.checkCollision(aiSnake);
+      if (foodResult.eaten) {
         // AI snake grows
-        aiSnake.grow(FOOD_GROWTH_AMOUNT);
+        aiSnake.grow(foodResult.growthAmount);
       }
 
       // Check AI collisions with player and other AI
@@ -306,12 +460,12 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  onFoodEaten() {
+  onFoodEaten(points, growthAmount) {
     // Increase score
-    this.score += 10;
+    this.score += points;
 
     // Grow the snake
-    this.playerSnake.grow(FOOD_GROWTH_AMOUNT);
+    this.playerSnake.grow(growthAmount);
 
     // Play a satisfying sound effect (we'll add audio later)
     // For now, just log to console
@@ -348,8 +502,8 @@ export default class GameScene extends Phaser.Scene {
   onAIDeath(aiSnake, aiIndex) {
     console.log('AI snake died!');
 
-    // Get the color of the dead AI
-    const color = aiSnake.color;
+    // Get the skin of the dead AI (or assign new random one)
+    const skin = aiSnake.skin;
 
     // Destroy AI snake (will trigger particles)
     aiSnake.destroy();
@@ -359,11 +513,11 @@ export default class GameScene extends Phaser.Scene {
 
     // Schedule respawn
     this.time.delayedCall(RESPAWN_DELAY, () => {
-      this.respawnAISnake(color);
+      this.respawnAISnake(skin);
     });
   }
 
-  respawnAISnake(color) {
+  respawnAISnake(skin) {
     // Find a random spawn location away from player
     let x, y;
     let validSpawn = false;
@@ -389,10 +543,10 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
-    // Create new AI snake
-    const aiSnake = new AISnake(this, x, y, color);
+    // Create new AI snake with same skin
+    const aiSnake = new AISnake(this, x, y, skin);
     this.aiSnakes.push(aiSnake);
 
-    console.log('AI snake respawned!');
+    console.log('AI snake respawned with skin:', skin.name);
   }
 }

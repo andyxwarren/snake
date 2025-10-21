@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import { SNAKE_SPEED, SNAKE_BOOST_SPEED, SNAKE_TURN_SPEED } from '../config.js';
 
 export default class Snake {
-  constructor(scene, x, y, color = 0x00ffff) {
+  constructor(scene, x, y, skin) {
     this.scene = scene;
-    this.color = color;
+    this.skin = skin; // Store the entire skin object
+    this.color = skin.bodyColor; // Body color
+    this.glowColor = skin.glowColor; // Glow color
+    this.trailColor = skin.trailColor; // Trail effect color
 
     // Movement properties
     this.currentSpeed = SNAKE_SPEED;
@@ -28,52 +31,12 @@ export default class Snake {
   }
 
   createHead(x, y) {
-    // Create a larger, more prominent head
-    const graphics = this.scene.add.graphics();
+    // Use the pre-generated head texture from the skin
+    // If you add a PNG file with this name to public/assets/images/,
+    // it will be used instead of the procedural texture
 
-    // Center the graphics at 30, 30 (half of 60x60 texture)
-    const centerX = 30;
-    const centerY = 30;
-
-    // Outer glow (largest, most transparent)
-    graphics.fillStyle(this.color, 0.15);
-    graphics.fillCircle(centerX, centerY, 30);
-
-    graphics.fillStyle(this.color, 0.3);
-    graphics.fillCircle(centerX, centerY, 26);
-
-    graphics.fillStyle(this.color, 0.5);
-    graphics.fillCircle(centerX, centerY, 22);
-
-    graphics.fillStyle(this.color, 0.7);
-    graphics.fillCircle(centerX, centerY, 18);
-
-    // Main head body
-    graphics.fillStyle(this.color, 0.9);
-    graphics.fillCircle(centerX, centerY, 14);
-
-    // Bright center
-    graphics.fillStyle(this.color, 1.0);
-    graphics.fillCircle(centerX, centerY, 10);
-
-    // Add eyes for direction indication (pointing right by default)
-    // White part of eyes
-    graphics.fillStyle(0xffffff, 1.0);
-    graphics.fillCircle(centerX + 8, centerY - 5, 3); // Top right eye
-    graphics.fillCircle(centerX + 8, centerY + 5, 3); // Bottom right eye
-
-    // Eye pupils (looking forward)
-    graphics.fillStyle(0x000000, 1.0);
-    graphics.fillCircle(centerX + 9, centerY - 5, 1.5);
-    graphics.fillCircle(centerX + 9, centerY + 5, 1.5);
-
-    // Generate texture
-    const textureName = `snakeHead_${this.color}_${Date.now()}`;
-    graphics.generateTexture(textureName, 60, 60);
-    graphics.destroy();
-
-    // Create the head sprite
-    this.head = this.scene.physics.add.sprite(x, y, textureName);
+    // Create the head sprite using the skin's head texture
+    this.head = this.scene.physics.add.sprite(x, y, this.skin.headTexture);
     this.head.setCollideWorldBounds(true);
     this.head.setBounce(0);
     this.head.setDamping(false);
@@ -236,7 +199,7 @@ export default class Snake {
   }
 
   createBoostTrail() {
-    // Create particle trail effect during boost
+    // Create particle trail effect during boost using skin's trail color
     if (this.boostEmitter) {
       this.boostEmitter.destroy();
     }
@@ -244,11 +207,11 @@ export default class Snake {
     this.boostEmitter = this.scene.add.particles(this.head.x, this.head.y, 'food_particle', {
       speed: { min: 20, max: 60 },
       angle: { min: 0, max: 360 },
-      scale: { start: 0.4, end: 0 },
-      alpha: { start: 0.8, end: 0 },
-      tint: this.color,
-      lifespan: 300,
-      frequency: 30,
+      scale: { start: 0.5, end: 0 },
+      alpha: { start: 0.9, end: 0 },
+      tint: this.trailColor, // Use skin's trail color
+      lifespan: 400,
+      frequency: 25,
       blendMode: 'ADD'
     });
 

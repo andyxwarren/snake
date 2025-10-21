@@ -1,11 +1,15 @@
 import Phaser from 'phaser';
 
 export default class Food {
-  constructor(scene, x, y, color) {
+  constructor(scene, x, y, foodType) {
     this.scene = scene;
-    this.color = color;
+    this.foodType = foodType; // Store entire food type object
+    this.color = foodType.color;
+    this.glowColor = foodType.glowColor;
+    this.points = foodType.points;
+    this.growthAmount = foodType.growthAmount;
 
-    // Create the food sprite
+    // Create the food sprite using the pre-generated texture
     this.sprite = this.createFoodSprite(x, y);
 
     // Add floating animation
@@ -13,38 +17,12 @@ export default class Food {
   }
 
   createFoodSprite(x, y) {
-    // Create a graphics object for the food orb
-    const graphics = this.scene.add.graphics();
+    // Use the pre-generated texture from the food type
+    // If you add a PNG file with this name to public/assets/images/,
+    // it will be used instead of the procedural texture
 
-    // Center the graphics at 18, 18 (half of 36x36 texture)
-    const centerX = 18;
-    const centerY = 18;
-
-    // Draw glowing neon orb with multiple layers
-    // Outer glow (largest, most transparent)
-    graphics.fillStyle(this.color, 0.15);
-    graphics.fillCircle(centerX, centerY, 18);
-
-    graphics.fillStyle(this.color, 0.3);
-    graphics.fillCircle(centerX, centerY, 14);
-
-    graphics.fillStyle(this.color, 0.5);
-    graphics.fillCircle(centerX, centerY, 10);
-
-    graphics.fillStyle(this.color, 0.7);
-    graphics.fillCircle(centerX, centerY, 7);
-
-    // Core bright center
-    graphics.fillStyle(this.color, 1.0);
-    graphics.fillCircle(centerX, centerY, 4);
-
-    // Generate unique texture name
-    const textureName = `food_${this.color}_${Math.random()}`;
-    graphics.generateTexture(textureName, 36, 36);
-    graphics.destroy();
-
-    // Create the food sprite
-    const sprite = this.scene.add.sprite(x, y, textureName);
+    // Create the food sprite using the food type's texture
+    const sprite = this.scene.add.sprite(x, y, this.foodType.texture);
     sprite.setDepth(-2); // Behind snake segments
 
     return sprite;
@@ -92,6 +70,20 @@ export default class Food {
 
   getPosition() {
     return { x: this.sprite.x, y: this.sprite.y };
+  }
+
+  getCollisionRadius() {
+    // Base radius is 18px (half of 36px texture)
+    // The outer glow extends to the full 18px radius
+    // Account for current scale from pulse animation
+    const baseRadius = 18;
+    const currentScale = this.sprite.scale;
+
+    // Add a small buffer to include the full glow gradient
+    // and account for snake head size overlap
+    const buffer = 24;
+
+    return (baseRadius * currentScale) + buffer;
   }
 
   destroy() {

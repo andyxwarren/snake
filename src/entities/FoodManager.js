@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import Food from './Food.js';
-import { WORLD_WIDTH, WORLD_HEIGHT, FOOD_COUNT, FOOD_COLORS } from '../config.js';
+import { getRandomFoodType } from '../config/food.js';
+import { WORLD_WIDTH, WORLD_HEIGHT, FOOD_COUNT, FOOD_COLLISION_RADIUS } from '../config.js';
 
 export default class FoodManager {
   constructor(scene) {
@@ -29,11 +30,11 @@ export default class FoodManager {
       WORLD_HEIGHT - this.spawnMargin
     );
 
-    // Random color from available colors
-    const color = Phaser.Utils.Array.GetRandom(FOOD_COLORS);
+    // Random food type from pool
+    const foodType = getRandomFoodType();
 
     // Create food item
-    const food = new Food(this.scene, x, y, color);
+    const food = new Food(this.scene, x, y, foodType);
     this.foodItems.push(food);
 
     return food;
@@ -43,11 +44,14 @@ export default class FoodManager {
     // Check if snake head overlaps with any food
     const headX = snake.head.x;
     const headY = snake.head.y;
-    const collisionDistance = 25; // Distance for collision
 
     for (let i = this.foodItems.length - 1; i >= 0; i--) {
       const food = this.foodItems[i];
       const foodPos = food.getPosition();
+
+      // Get dynamic collision radius that matches current food scale
+      // This accounts for the pulsing animation at all times
+      const collisionDistance = food.getCollisionRadius();
 
       // Calculate distance between snake head and food
       const distance = Phaser.Math.Distance.Between(
@@ -58,13 +62,19 @@ export default class FoodManager {
       );
 
       if (distance < collisionDistance) {
-        // Food eaten!
+        // Food eaten! Store food properties before destroying
+        const growthAmount = food.growthAmount;
+        const points = food.points;
+
+        // Handle food eaten
         this.onFoodEaten(food, i);
-        return true;
+
+        // Return food properties for scoring/growth
+        return { eaten: true, growthAmount, points };
       }
     }
 
-    return false;
+    return { eaten: false };
   }
 
   onFoodEaten(food, index) {

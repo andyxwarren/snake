@@ -37,6 +37,7 @@ export const SNAKE_TURN_SPEED = 150;
 export const FOOD_COUNT = 100; // Total food orbs in the world
 export const FOOD_COLORS = [0xff00ff, 0xffff00, 0xff0080]; // Magenta, Yellow, Hot Pink
 export const FOOD_GROWTH_AMOUNT = 3; // Segments added per food eaten
+export const FOOD_COLLISION_RADIUS = 40; // Distance for food collision (includes glow)
 
 // AI constants
 export const AI_COUNT = 5; // Number of AI snakes
