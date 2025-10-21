@@ -10,7 +10,7 @@ export const FOOD_TYPES = {
     color: 0xff00ff,
     glowColor: 0xff00ff,
     points: 10,
-    growthAmount: 15
+    growthAmount: 1
   },
 
   // Cyan energy orb
@@ -21,7 +21,7 @@ export const FOOD_TYPES = {
     color: 0x00ffff,
     glowColor: 0x00ffff,
     points: 10,
-    growthAmount: 15
+    growthAmount: 1
   },
 
   // Yellow star orb
@@ -32,7 +32,7 @@ export const FOOD_TYPES = {
     color: 0xffff00,
     glowColor: 0xffff00,
     points: 10,
-    growthAmount: 15
+    growthAmount: 1
   },
 
   // Green health orb
@@ -43,7 +43,7 @@ export const FOOD_TYPES = {
     color: 0x00ff00,
     glowColor: 0x00ff00,
     points: 10,
-    growthAmount: 15
+    growthAmount: 1
   },
 
   // Orange power orb
@@ -54,7 +54,7 @@ export const FOOD_TYPES = {
     color: 0xff8800,
     glowColor: 0xffaa00,
     points: 10,
-    growthAmount: 15
+    growthAmount: 1
   }
 };
 

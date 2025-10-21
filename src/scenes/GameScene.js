@@ -42,11 +42,17 @@ export default class GameScene extends Phaser.Scene {
     // Set world bounds
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
+    // Create space gradient background
+    this.createSpaceBackground();
+
     // Create grid background
     this.createGrid();
 
     // Create particle texture for food eat effects
     this.createParticleTexture();
+
+    // Create crown texture for largest snake
+    this.createCrownTexture();
 
     // Create the player snake at the center of the world with default skin
     const playerSkin = getSkin('default'); // You can change this to any skin!
@@ -74,15 +80,46 @@ export default class GameScene extends Phaser.Scene {
     // Score tracking
     this.score = 0;
     this.foodEaten = 0;
+    this.kills = 0;
 
     // Game state
     this.isPlayerDead = false;
+    this.isPaused = false;
 
     // Track AI respawn timers
     this.aiRespawnTimers = [];
 
     // Create UI
     this.createUI();
+  }
+
+  createSpaceBackground() {
+    // Create a space-themed gradient background
+    const graphics = this.add.graphics();
+    graphics.setDepth(-2000); // Behind everything including grid
+
+    // Create gradient from deep blue/purple at top to dark blue/black at bottom
+    const gradientSteps = 50;
+    const stepHeight = WORLD_HEIGHT / gradientSteps;
+
+    for (let i = 0; i < gradientSteps; i++) {
+      const progress = i / gradientSteps;
+
+      // Interpolate colors for space theme
+      // Top: Deep space blue/purple (#0a0a2e)
+      // Middle: Dark blue (#16213e)
+      // Bottom: Very dark blue/black (#0f0f1e)
+      const r = Math.floor(10 + progress * 5);
+      const g = Math.floor(10 + Math.sin(progress * Math.PI) * 20);
+      const b = Math.floor(46 - progress * 16);
+
+      const color = (r << 16) | (g << 8) | b;
+
+      graphics.fillStyle(color, 1.0);
+      graphics.fillRect(0, i * stepHeight, WORLD_WIDTH, stepHeight + 1);
+    }
+
+    console.log('Space gradient background created');
   }
 
   createGrid() {
@@ -140,6 +177,65 @@ export default class GameScene extends Phaser.Scene {
     graphics.destroy();
   }
 
+  createCrownTexture() {
+    // Create a golden crown texture (32x32)
+    const graphics = this.add.graphics();
+    const centerX = 16;
+    const centerY = 16;
+
+    // Gold color
+    const goldColor = 0xFFD700;
+    const darkGold = 0xDAA520;
+
+    // Crown base (trapezoid shape)
+    graphics.fillStyle(goldColor, 1.0);
+    graphics.beginPath();
+    graphics.moveTo(centerX - 10, centerY + 6); // bottom left
+    graphics.lineTo(centerX - 12, centerY - 2); // top left
+    graphics.lineTo(centerX + 12, centerY - 2); // top right
+    graphics.lineTo(centerX + 10, centerY + 6); // bottom right
+    graphics.closePath();
+    graphics.fillPath();
+
+    // Crown points (3 triangular points)
+    graphics.fillStyle(goldColor, 1.0);
+    // Left point
+    graphics.fillTriangle(
+      centerX - 10, centerY - 2,
+      centerX - 6, centerY - 10,
+      centerX - 2, centerY - 2
+    );
+    // Middle point
+    graphics.fillTriangle(
+      centerX - 2, centerY - 2,
+      centerX, centerY - 12,
+      centerX + 2, centerY - 2
+    );
+    // Right point
+    graphics.fillTriangle(
+      centerX + 2, centerY - 2,
+      centerX + 6, centerY - 10,
+      centerX + 10, centerY - 2
+    );
+
+    // Add jewels (small colored circles on crown points)
+    graphics.fillStyle(0xFF0000, 1.0); // Red jewel
+    graphics.fillCircle(centerX, centerY - 11, 2);
+
+    graphics.fillStyle(0x0000FF, 1.0); // Blue jewels
+    graphics.fillCircle(centerX - 6, centerY - 9, 1.5);
+    graphics.fillCircle(centerX + 6, centerY - 9, 1.5);
+
+    // Outline for definition
+    graphics.lineStyle(1, darkGold, 1.0);
+    graphics.strokeRect(centerX - 10, centerY - 2, 20, 8);
+
+    graphics.generateTexture('crown', 32, 32);
+    graphics.destroy();
+
+    console.log('Crown texture created');
+  }
+
   generateHeadTextures() {
     // Generate head textures for all skins
     // These are placeholders - replace by loading PNG files in preload()
@@ -153,22 +249,9 @@ export default class GameScene extends Phaser.Scene {
       const centerX = 32;
       const centerY = 32;
 
-      // Outer glow
-      graphics.fillStyle(skin.glowColor, 0.15);
-      graphics.fillCircle(centerX, centerY, 32);
-
-      graphics.fillStyle(skin.glowColor, 0.3);
-      graphics.fillCircle(centerX, centerY, 28);
-
-      graphics.fillStyle(skin.bodyColor, 0.5);
-      graphics.fillCircle(centerX, centerY, 24);
-
-      // Main head
-      graphics.fillStyle(skin.bodyColor, 0.9);
-      graphics.fillCircle(centerX, centerY, 20);
-
+      // Simple solid head with minimal gradient
       graphics.fillStyle(skin.bodyColor, 1.0);
-      graphics.fillCircle(centerX, centerY, 16);
+      graphics.fillCircle(centerX, centerY, 20);
 
       // Eyes (positioned to the right - snake faces right)
       graphics.fillStyle(skin.eyeColor, 1.0);
@@ -266,6 +349,18 @@ export default class GameScene extends Phaser.Scene {
     this.foodText.setScrollFactor(0);
     this.foodText.setDepth(100);
 
+    // Kill count display
+    this.killsText = this.add.text(padding, padding + 75, '', {
+      fontSize: '16px',
+      fill: '#ff0000',
+      fontFamily: 'Arial',
+      fontStyle: 'bold',
+      stroke: '#000000',
+      strokeThickness: 3
+    });
+    this.killsText.setScrollFactor(0);
+    this.killsText.setDepth(100);
+
     // Game over text (hidden by default)
     this.gameOverText = this.add.text(640, 300, '', {
       fontSize: '48px',
@@ -294,6 +389,78 @@ export default class GameScene extends Phaser.Scene {
     this.restartText.setScrollFactor(0);
     this.restartText.setDepth(200);
     this.restartText.setVisible(false);
+
+    // Pause text
+    this.pauseText = this.add.text(640, 300, 'PAUSED\n\nPress P to Resume', {
+      fontSize: '48px',
+      fill: '#00ffff',
+      fontFamily: 'Arial',
+      fontStyle: 'bold',
+      stroke: '#000000',
+      strokeThickness: 6,
+      align: 'center'
+    });
+    this.pauseText.setOrigin(0.5);
+    this.pauseText.setScrollFactor(0);
+    this.pauseText.setDepth(200);
+    this.pauseText.setVisible(false);
+
+    // Create radar/minimap
+    this.createRadar();
+  }
+
+  createRadar() {
+    // Radar dimensions and position (bottom-right corner)
+    this.radarSize = 180;
+    this.radarX = 1280 - this.radarSize - 16; // 16px from right edge
+    this.radarY = 720 - this.radarSize - 16; // 16px from bottom edge
+
+    // Create radar background
+    this.radarBg = this.add.graphics();
+    this.radarBg.setScrollFactor(0);
+    this.radarBg.setDepth(90);
+
+    // Semi-transparent dark background
+    this.radarBg.fillStyle(0x000000, 0.7);
+    this.radarBg.fillRect(this.radarX, this.radarY, this.radarSize, this.radarSize);
+
+    // Border
+    this.radarBg.lineStyle(2, 0x00ffff, 0.8);
+    this.radarBg.strokeRect(this.radarX, this.radarY, this.radarSize, this.radarSize);
+
+    // Create radar graphics for drawing dots
+    this.radarGraphics = this.add.graphics();
+    this.radarGraphics.setScrollFactor(0);
+    this.radarGraphics.setDepth(91);
+
+    console.log('Radar minimap created');
+  }
+
+  updateRadar() {
+    // Clear previous radar dots
+    this.radarGraphics.clear();
+
+    // Calculate scale factor (world to radar)
+    const scaleX = this.radarSize / WORLD_WIDTH;
+    const scaleY = this.radarSize / WORLD_HEIGHT;
+
+    // Draw player position (bright cyan dot)
+    if (this.playerSnake && !this.isPlayerDead) {
+      const playerRadarX = this.radarX + (this.playerSnake.head.x * scaleX);
+      const playerRadarY = this.radarY + (this.playerSnake.head.y * scaleY);
+
+      this.radarGraphics.fillStyle(0x00ffff, 1.0);
+      this.radarGraphics.fillCircle(playerRadarX, playerRadarY, 4);
+    }
+
+    // Draw AI snakes (red dots)
+    for (const aiSnake of this.aiSnakes) {
+      const aiRadarX = this.radarX + (aiSnake.head.x * scaleX);
+      const aiRadarY = this.radarY + (aiSnake.head.y * scaleY);
+
+      this.radarGraphics.fillStyle(0xff0000, 0.8);
+      this.radarGraphics.fillCircle(aiRadarX, aiRadarY, 3);
+    }
   }
 
   spawnAISnakes() {
@@ -334,7 +501,7 @@ export default class GameScene extends Phaser.Scene {
     // Create keyboard input objects
     this.cursors = this.input.keyboard.createCursorKeys();
 
-    // WASD keys
+    // WASD keys and other controls
     this.keys = this.input.keyboard.addKeys({
       up: Phaser.Input.Keyboard.KeyCodes.W,
       down: Phaser.Input.Keyboard.KeyCodes.S,
@@ -343,6 +510,7 @@ export default class GameScene extends Phaser.Scene {
       boost1: Phaser.Input.Keyboard.KeyCodes.SHIFT,
       boost2: Phaser.Input.Keyboard.KeyCodes.SPACE,
       restart: Phaser.Input.Keyboard.KeyCodes.R,
+      pause: Phaser.Input.Keyboard.KeyCodes.P,
       // Debug key to test growth
       grow: Phaser.Input.Keyboard.KeyCodes.G
     });
@@ -361,10 +529,35 @@ export default class GameScene extends Phaser.Scene {
         this.scene.restart();
       }
     });
+
+    // Pause key
+    this.keys.pause.on('down', () => {
+      if (!this.isPlayerDead) {
+        this.togglePause();
+      }
+    });
+  }
+
+  togglePause() {
+    this.isPaused = !this.isPaused;
+
+    if (this.isPaused) {
+      console.log('Game paused');
+      this.pauseText.setVisible(true);
+    } else {
+      console.log('Game resumed');
+      this.pauseText.setVisible(false);
+    }
   }
 
   update(time, delta) {
     if (!this.playerSnake) return;
+
+    // Update radar (always update, even when paused, so we can see positions)
+    this.updateRadar();
+
+    // Don't update game if paused
+    if (this.isPaused) return;
 
     // Only update player if alive
     if (!this.isPlayerDead) {
@@ -410,6 +603,33 @@ export default class GameScene extends Phaser.Scene {
 
     // Update UI
     this.updateUI();
+
+    // Update crown display for largest snake
+    this.updateLargestSnake();
+  }
+
+  updateLargestSnake() {
+    // Find the largest snake (player or AI)
+    let largestSnake = this.playerSnake;
+    let largestLength = this.isPlayerDead ? 0 : this.playerSnake.getLength();
+
+    // Check AI snakes
+    for (const aiSnake of this.aiSnakes) {
+      const aiLength = aiSnake.getLength();
+      if (aiLength > largestLength) {
+        largestSnake = aiSnake;
+        largestLength = aiLength;
+      }
+    }
+
+    // Show crown on largest snake, hide on all others
+    if (!this.isPlayerDead) {
+      this.playerSnake.showCrown(largestSnake === this.playerSnake);
+    }
+
+    for (const aiSnake of this.aiSnakes) {
+      aiSnake.showCrown(largestSnake === aiSnake);
+    }
   }
 
   checkPlayerCollisions() {
@@ -438,7 +658,7 @@ export default class GameScene extends Phaser.Scene {
       );
 
       if (collisionWithPlayer) {
-        this.onAIDeath(aiSnake, aiIndex);
+        this.onAIDeath(aiSnake, aiIndex, true); // true = killed by player
         return;
       }
     }
@@ -455,7 +675,7 @@ export default class GameScene extends Phaser.Scene {
       );
 
       if (collisionWithAI) {
-        this.onAIDeath(aiSnake, aiIndex);
+        this.onAIDeath(aiSnake, aiIndex, false); // false = killed by other AI
         return;
       }
     }
@@ -483,6 +703,7 @@ export default class GameScene extends Phaser.Scene {
       this.lengthText.setText(`Length: ${this.playerSnake.getLength()}`);
       this.scoreText.setText(`Score: ${this.score}`);
       this.foodText.setText(`Food: ${this.foodManager.getFoodCount()}`);
+      this.killsText.setText(`Kills: ${this.kills}`);
     }
   }
 
@@ -496,7 +717,7 @@ export default class GameScene extends Phaser.Scene {
     this.playerSnake.destroy();
 
     // Show game over screen
-    this.gameOverText.setText(`GAME OVER!\n\nFinal Score: ${this.score}\nLength: ${this.playerSnake.getLength()}`);
+    this.gameOverText.setText(`GAME OVER!\n\nFinal Score: ${this.score}\nLength: ${this.playerSnake.getLength()}\nKills: ${this.kills}`);
     this.gameOverText.setVisible(true);
     this.restartText.setVisible(true);
 
@@ -504,8 +725,14 @@ export default class GameScene extends Phaser.Scene {
     this.cameras.main.shake(500, 0.01);
   }
 
-  onAIDeath(aiSnake, aiIndex) {
+  onAIDeath(aiSnake, aiIndex, killedByPlayer = false) {
     console.log('AI snake died!');
+
+    // Increment kill count if player killed the AI
+    if (killedByPlayer) {
+      this.kills++;
+      console.log(`Player kills: ${this.kills}`);
+    }
 
     // Get the skin of the dead AI (or assign new random one)
     const skin = aiSnake.skin;

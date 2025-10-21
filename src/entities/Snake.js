@@ -43,6 +43,12 @@ export default class Snake {
     this.head.setMaxVelocity(SNAKE_BOOST_SPEED);
     this.head.setDepth(1); // In front of body
 
+    // Create crown sprite (hidden by default)
+    this.crown = this.scene.add.sprite(x, y, 'crown');
+    this.crown.setDepth(2); // Above head
+    this.crown.setVisible(false);
+    this.crown.setScale(0.8);
+
     // Start moving forward
     this.scene.physics.velocityFromRotation(
       this.head.rotation,
@@ -76,6 +82,8 @@ export default class Snake {
   setFoodEaten(count) {
     // Update food eaten count for width calculation
     this.foodEaten = count;
+    const newWidth = this.getCurrentWidth();
+    console.log(`Food eaten: ${count}, Current width: ${newWidth}px`);
   }
 
   getCurrentWidth() {
@@ -95,12 +103,26 @@ export default class Snake {
     // Update head scale based on width progression
     this.updateHeadScale();
 
+    // Update crown position to follow head
+    this.updateCrown();
+
     // Keep the snake moving forward at current speed
     this.scene.physics.velocityFromRotation(
       this.head.rotation,
       this.currentSpeed,
       this.head.body.velocity
     );
+  }
+
+  updateCrown() {
+    // Position crown above the head
+    this.crown.x = this.head.x;
+    this.crown.y = this.head.y - 25; // Above the head
+    this.crown.rotation = this.head.rotation; // Rotate with head
+  }
+
+  showCrown(show) {
+    this.crown.setVisible(show);
   }
 
   updateSegments() {
@@ -152,11 +174,20 @@ export default class Snake {
 
     // Get current width for all segments
     const currentWidth = this.getCurrentWidth();
-    const radius = currentWidth / 2;
+    const baseRadius = currentWidth / 2;
+
+    // Create pulsating effect using scene time
+    const time = this.scene.time.now;
+    const pulseSpeed = 3500; // 3.5 second cycle (slower)
+    const pulseAmount = 0.2; // 20% size variation (more pronounced)
+    const pulse = 1 + Math.sin(time / pulseSpeed * Math.PI * 2) * pulseAmount;
 
     // Draw each segment as a discrete circle with outline
     for (let i = 0; i < this.segments.length; i++) {
       const segment = this.segments[i];
+
+      // Apply pulse effect
+      const radius = baseRadius * pulse;
 
       // Draw outline (black stroke)
       this.bodyGraphics.lineStyle(3, 0x000000, 1.0);
@@ -303,8 +334,9 @@ export default class Snake {
       this.boostEmitter = null;
     }
 
-    // Clean up graphics and head
+    // Clean up graphics, crown, and head
     this.bodyGraphics.destroy();
+    this.crown.destroy();
     this.head.destroy();
     this.segments = [];
   }

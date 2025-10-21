@@ -50,21 +50,68 @@ export default class Food {
   }
 
   createEatParticles() {
-    // Create particle effect when food is eaten
-    const particles = this.scene.add.particles(this.sprite.x, this.sprite.y, 'food_particle', {
-      speed: { min: 50, max: 150 },
+    // Create dramatic multi-layered particle explosion when food is eaten
+    const x = this.sprite.x;
+    const y = this.sprite.y;
+
+    // Layer 1: Fast explosive burst (main explosion)
+    const explosionParticles = this.scene.add.particles(x, y, 'food_particle', {
+      speed: { min: 200, max: 400 },
       angle: { min: 0, max: 360 },
-      scale: { start: 0.6, end: 0 },
+      scale: { start: 1.2, end: 0 },
       alpha: { start: 1, end: 0 },
       tint: this.color,
-      lifespan: 600,
-      quantity: 12,
-      blendMode: 'ADD'
+      lifespan: 800,
+      quantity: 30,
+      blendMode: 'ADD',
+      gravityY: 0
     });
 
-    // Auto-destroy particle emitter after animation
-    this.scene.time.delayedCall(800, () => {
-      particles.destroy();
+    // Layer 2: Shockwave ring
+    const ringParticles = this.scene.add.particles(x, y, 'food_particle', {
+      speed: { min: 150, max: 250 },
+      angle: { min: 0, max: 360 },
+      scale: { start: 1.5, end: 0 },
+      alpha: { start: 0.8, end: 0 },
+      tint: 0xffffff,
+      lifespan: 600,
+      quantity: 20,
+      blendMode: 'ADD',
+      gravityY: 0
+    });
+
+    // Layer 3: Slow glowing particles
+    const glowParticles = this.scene.add.particles(x, y, 'food_particle', {
+      speed: { min: 30, max: 80 },
+      angle: { min: 0, max: 360 },
+      scale: { start: 0.8, end: 0 },
+      alpha: { start: 0.9, end: 0 },
+      tint: this.glowColor,
+      lifespan: 1000,
+      quantity: 15,
+      blendMode: 'ADD',
+      gravityY: 0
+    });
+
+    // Layer 4: Sparkles
+    const sparkles = this.scene.add.particles(x, y, 'food_particle', {
+      speed: { min: 100, max: 300 },
+      angle: { min: 0, max: 360 },
+      scale: { start: 0.4, end: 0 },
+      alpha: { start: 1, end: 0 },
+      tint: 0xffffff,
+      lifespan: 500,
+      quantity: 25,
+      blendMode: 'ADD',
+      gravityY: 0
+    });
+
+    // Auto-destroy all particle emitters after animation
+    this.scene.time.delayedCall(1200, () => {
+      explosionParticles.destroy();
+      ringParticles.destroy();
+      glowParticles.destroy();
+      sparkles.destroy();
     });
   }
 

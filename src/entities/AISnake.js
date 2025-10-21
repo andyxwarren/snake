@@ -18,22 +18,86 @@ export default class AISnake extends Snake {
 
     // AI state
     this.isAI = true;
+
+    // Danger detection
+    this.dangerDetectionRange = 150; // Look ahead for danger
+    this.boundaryAvoidanceDistance = 200; // Distance from world edge to start avoiding
   }
 
   updateAI(time, foodManager) {
-    // Find nearest food within detection range
-    this.targetFood = this.findNearestFood(foodManager);
+    // Priority system: Safety > Food > Wander
 
-    if (this.targetFood) {
-      // Food-seeking behavior
-      this.seekFood();
+    // 1. Check for danger (other snakes or boundaries)
+    const dangerDirection = this.detectDanger();
+
+    if (dangerDirection !== null) {
+      // Danger detected! Avoid it
+      this.avoidDanger(dangerDirection);
     } else {
-      // Wandering behavior
-      this.wander(time);
+      // 2. No immediate danger, look for food
+      this.targetFood = this.findNearestFood(foodManager);
+
+      if (this.targetFood) {
+        // Food-seeking behavior
+        this.seekFood();
+      } else {
+        // 3. No food nearby, wander
+        this.wander(time);
+      }
     }
 
     // Apply the movement
     this.applyMovement();
+  }
+
+  detectDanger() {
+    // Check for danger in multiple directions ahead
+    const lookAheadDistance = this.dangerDetectionRange;
+    const checkAngles = [-0.5, 0, 0.5]; // Left, straight, right
+
+    // Get all snakes in the game
+    const allSnakes = [this.scene.playerSnake, ...this.scene.aiSnakes];
+
+    for (const angle of checkAngles) {
+      const checkAngle = this.head.rotation + angle;
+      const checkX = this.head.x + Math.cos(checkAngle) * lookAheadDistance;
+      const checkY = this.head.y + Math.sin(checkAngle) * lookAheadDistance;
+
+      // Check world boundaries
+      if (checkX < this.boundaryAvoidanceDistance ||
+          checkX > this.scene.physics.world.bounds.width - this.boundaryAvoidanceDistance ||
+          checkY < this.boundaryAvoidanceDistance ||
+          checkY > this.scene.physics.world.bounds.height - this.boundaryAvoidanceDistance) {
+        return 'boundary';
+      }
+
+      // Check for other snakes
+      for (const snake of allSnakes) {
+        if (snake === this || !snake || snake === this.scene.playerSnake && this.scene.isPlayerDead) continue;
+
+        // Check collision with snake segments
+        if (snake.checkCollisionWithSegments && snake.checkCollisionWithSegments(checkX, checkY, 30)) {
+          return angle < 0 ? 'left' : (angle > 0 ? 'right' : 'straight');
+        }
+      }
+    }
+
+    return null; // No danger
+  }
+
+  avoidDanger(dangerDirection) {
+    // Turn away from danger
+    if (dangerDirection === 'straight' || dangerDirection === 'boundary') {
+      // Danger straight ahead, turn randomly left or right
+      const avoidDirection = Math.random() < 0.5 ? -1 : 1;
+      this.head.setAngularVelocity(this.turnSpeed * avoidDirection * 1.5); // Turn faster when avoiding
+    } else if (dangerDirection === 'left') {
+      // Danger on left, turn right
+      this.head.setAngularVelocity(this.turnSpeed * 1.5);
+    } else if (dangerDirection === 'right') {
+      // Danger on right, turn left
+      this.head.setAngularVelocity(-this.turnSpeed * 1.5);
+    }
   }
 
   findNearestFood(foodManager) {
