@@ -249,11 +249,23 @@ export default class GameScene extends Phaser.Scene {
       const centerX = 32;
       const centerY = 32;
 
-      // Simple solid head with minimal gradient
-      graphics.fillStyle(skin.bodyColor, 1.0);
-      graphics.fillCircle(centerX, centerY, 20);
+      // BLACK OUTLINE (draw first, so it's behind)
+      graphics.fillStyle(0x000000, 0.9);
+      graphics.fillCircle(centerX, centerY, 24);
 
-      // Eyes (positioned to the right - snake faces right)
+      // Outer glow (reduced opacity for cleaner look)
+      graphics.fillStyle(skin.glowColor, 0.1);
+      graphics.fillCircle(centerX, centerY, 22);
+
+      // Main head color
+      graphics.fillStyle(skin.bodyColor, 1.0);
+      graphics.fillCircle(centerX, centerY, 18);
+
+      // Eyes with black outlines (positioned to the right - snake faces right)
+      graphics.fillStyle(0x000000, 1.0);
+      graphics.fillCircle(centerX + 10, centerY - 6, 5); // Top eye outline
+      graphics.fillCircle(centerX + 10, centerY + 6, 5); // Bottom eye outline
+
       graphics.fillStyle(skin.eyeColor, 1.0);
       graphics.fillCircle(centerX + 10, centerY - 6, 4); // Top eye
       graphics.fillCircle(centerX + 10, centerY + 6, 4); // Bottom eye

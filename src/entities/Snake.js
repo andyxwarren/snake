@@ -189,8 +189,8 @@ export default class Snake {
       // Apply pulse effect
       const radius = baseRadius * pulse;
 
-      // Draw outline (black stroke)
-      this.bodyGraphics.lineStyle(3, 0x000000, 1.0);
+      // Draw BLACK OUTLINE first (larger circle) - 4px for better visual separation
+      this.bodyGraphics.lineStyle(4, 0x000000, 0.9);
       this.bodyGraphics.fillStyle(this.color, 1.0);
       this.bodyGraphics.fillCircle(segment.x, segment.y, radius);
       this.bodyGraphics.strokeCircle(segment.x, segment.y, radius);
