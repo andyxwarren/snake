@@ -13,14 +13,14 @@ export default class Snake {
     this.currentSpeed = SNAKE_SPEED;
     this.isBoosting = false;
 
-    // Body properties - ENHANCED
-    this.bodyWidth = 24; // Increased from 14 for better visibility
-    this.segmentSpacing = 2; // Decreased from 4 for smoother curves
-    this.bodyLength = 80; // Increased for smoother appearance
+    // Body properties - Discrete segments
+    this.baseWidth = 20; // Base segment diameter
+    this.widthIncrement = 4; // Width increase per 20 food
+    this.foodEaten = 0; // Track food eaten for width progression
+    this.segmentSpacing = 18; // Distance between segment centers
 
-    // Position history for smooth following
-    this.positionHistory = [];
-    this.historyMaxLength = 500;
+    // Discrete segments array (each segment has {x, y})
+    this.segments = [];
 
     // Create graphics for body rendering
     this.bodyGraphics = this.scene.add.graphics();
@@ -50,34 +50,50 @@ export default class Snake {
       this.head.body.velocity
     );
 
-    // Initialize position history
-    for (let i = 0; i < this.bodyLength; i++) {
-      this.positionHistory.push({
-        x: this.head.x,
+    // Initialize with 3 body segments behind the head
+    for (let i = 1; i <= 3; i++) {
+      this.segments.push({
+        x: this.head.x - (i * this.segmentSpacing),
         y: this.head.y
       });
     }
   }
 
-  grow(amount = 15) {
-    // Add more segments to the snake
-    this.bodyLength += amount;
+  grow(amount = 1) {
+    // Add discrete segments to the tail
+    for (let i = 0; i < amount; i++) {
+      // Add new segment at the position of the last segment
+      const lastSegment = this.segments[this.segments.length - 1];
+      if (lastSegment) {
+        this.segments.push({
+          x: lastSegment.x,
+          y: lastSegment.y
+        });
+      }
+    }
+  }
+
+  setFoodEaten(count) {
+    // Update food eaten count for width calculation
+    this.foodEaten = count;
+  }
+
+  getCurrentWidth() {
+    // Calculate current segment width based on food eaten
+    // 20px base + 4px per 20 food eaten
+    const widthTier = Math.floor(this.foodEaten / 20);
+    return this.baseWidth + (widthTier * this.widthIncrement);
   }
 
   update() {
-    // Record current head position
-    this.positionHistory.unshift({
-      x: this.head.x,
-      y: this.head.y
-    });
+    // Update segment positions to follow the head and previous segments
+    this.updateSegments();
 
-    // Limit history length
-    if (this.positionHistory.length > this.bodyLength) {
-      this.positionHistory.length = this.bodyLength;
-    }
-
-    // Render the body
+    // Render the body with discrete circles
     this.renderBody();
+
+    // Update head scale based on width progression
+    this.updateHeadScale();
 
     // Keep the snake moving forward at current speed
     this.scene.physics.velocityFromRotation(
@@ -87,64 +103,66 @@ export default class Snake {
     );
   }
 
+  updateSegments() {
+    // Each segment follows the one in front of it
+    if (this.segments.length === 0) return;
+
+    // First segment follows the head
+    let targetX = this.head.x;
+    let targetY = this.head.y;
+
+    for (let i = 0; i < this.segments.length; i++) {
+      const segment = this.segments[i];
+
+      // Calculate direction to target (previous segment or head)
+      const dx = targetX - segment.x;
+      const dy = targetY - segment.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      // Only move if distance exceeds spacing
+      if (distance > this.segmentSpacing) {
+        const angle = Math.atan2(dy, dx);
+        segment.x = targetX - Math.cos(angle) * this.segmentSpacing;
+        segment.y = targetY - Math.sin(angle) * this.segmentSpacing;
+      }
+
+      // This segment becomes the target for the next segment
+      targetX = segment.x;
+      targetY = segment.y;
+    }
+  }
+
+  updateHeadScale() {
+    // Scale head proportionally to current width
+    const currentWidth = this.getCurrentWidth();
+    const scale = currentWidth / this.baseWidth;
+
+    // Only update scale if not boosting (boosting sets scale to 1.15)
+    if (!this.isBoosting) {
+      this.head.setScale(scale);
+    } else {
+      // When boosting, apply both boost and width scale
+      this.head.setScale(scale * 1.15);
+    }
+  }
+
   renderBody() {
     // Clear previous frame
     this.bodyGraphics.clear();
 
-    // Need at least 2 points to draw
-    if (this.positionHistory.length < 2) return;
+    // Get current width for all segments
+    const currentWidth = this.getCurrentWidth();
+    const radius = currentWidth / 2;
 
-    // Sample points for smooth rendering
-    const sampleRate = Math.max(1, Math.floor(this.segmentSpacing));
-    const points = [];
+    // Draw each segment as a discrete circle with outline
+    for (let i = 0; i < this.segments.length; i++) {
+      const segment = this.segments[i];
 
-    for (let i = 0; i < this.positionHistory.length; i += sampleRate) {
-      points.push(this.positionHistory[i]);
-    }
-
-    // Make sure we have enough points
-    if (points.length < 2) return;
-
-    // Draw multiple layers with tapered tail effect
-    this.drawBodyWithTaper(points);
-  }
-
-  drawBodyWithTaper(points) {
-    if (points.length < 2) return;
-
-    // Create smooth spline curve ONCE
-    const path = new Phaser.Curves.Spline(points);
-    const smoothPoints = path.getSpacedPoints(Math.min(points.length * 2, 100));
-
-    if (smoothPoints.length < 2) return;
-
-    // Draw circles at each point with decreasing size (simple and effective)
-    for (let i = 0; i < smoothPoints.length; i++) {
-      const point = smoothPoints[i];
-
-      // Calculate taper factor (1 at head, 0.4 at tail)
-      const taperFactor = 1 - (i / smoothPoints.length) * 0.6;
-
-      // Draw multiple layers for each point
-      // Dark outline
-      this.bodyGraphics.fillStyle(0x000000, 0.6);
-      this.bodyGraphics.fillCircle(point.x, point.y, (this.bodyWidth / 2 + 3) * taperFactor);
-
-      // Outer glow
-      this.bodyGraphics.fillStyle(this.color, 0.3);
-      this.bodyGraphics.fillCircle(point.x, point.y, (this.bodyWidth / 2 + 1) * taperFactor);
-
-      // Main body
-      this.bodyGraphics.fillStyle(this.color, 0.95);
-      this.bodyGraphics.fillCircle(point.x, point.y, (this.bodyWidth / 2) * taperFactor);
-
-      // Bright center
+      // Draw outline (black stroke)
+      this.bodyGraphics.lineStyle(3, 0x000000, 1.0);
       this.bodyGraphics.fillStyle(this.color, 1.0);
-      this.bodyGraphics.fillCircle(point.x, point.y, (this.bodyWidth / 2 * 0.6) * taperFactor);
-
-      // Ultra bright core
-      this.bodyGraphics.fillStyle(0xffffff, 0.7);
-      this.bodyGraphics.fillCircle(point.x, point.y, (this.bodyWidth / 2 * 0.3) * taperFactor);
+      this.bodyGraphics.fillCircle(segment.x, segment.y, radius);
+      this.bodyGraphics.strokeCircle(segment.x, segment.y, radius);
     }
   }
 
@@ -167,7 +185,7 @@ export default class Snake {
 
       // Add visual feedback - make the head glow brighter
       this.head.setTint(0xffffff);
-      this.head.setScale(1.15); // Slightly larger when boosting
+      // Scale is handled in updateHeadScale()
 
       // Add boost particle trail
       this.createBoostTrail();
@@ -178,7 +196,7 @@ export default class Snake {
 
       // Remove visual feedback
       this.head.clearTint();
-      this.head.setScale(1.0);
+      // Scale is handled in updateHeadScale()
 
       // Stop boost trail
       if (this.boostEmitter) {
@@ -219,19 +237,21 @@ export default class Snake {
   }
 
   getLength() {
-    return this.bodyLength;
+    // Return number of segments + head
+    return this.segments.length + 1;
   }
 
   checkCollisionWithSegments(x, y, collisionRadius) {
     // Check if a point (x, y) collides with any body segment
     // Skip the first few segments to prevent self-collision on tight turns
-    const skipSegments = 15;
+    const skipSegments = 2;
+    const currentWidth = this.getCurrentWidth();
 
-    for (let i = skipSegments; i < this.positionHistory.length; i += 3) {
-      const segment = this.positionHistory[i];
+    for (let i = skipSegments; i < this.segments.length; i++) {
+      const segment = this.segments[i];
       const distance = Phaser.Math.Distance.Between(x, y, segment.x, segment.y);
 
-      if (distance < collisionRadius + this.bodyWidth / 2) {
+      if (distance < collisionRadius + currentWidth / 2) {
         return true;
       }
     }
@@ -286,6 +306,6 @@ export default class Snake {
     // Clean up graphics and head
     this.bodyGraphics.destroy();
     this.head.destroy();
-    this.positionHistory = [];
+    this.segments = [];
   }
 }

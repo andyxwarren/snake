@@ -73,6 +73,7 @@ export default class GameScene extends Phaser.Scene {
 
     // Score tracking
     this.score = 0;
+    this.foodEaten = 0;
 
     // Game state
     this.isPlayerDead = false;
@@ -464,12 +465,16 @@ export default class GameScene extends Phaser.Scene {
     // Increase score
     this.score += points;
 
-    // Grow the snake
+    // Track food eaten for width progression
+    this.foodEaten++;
+
+    // Grow the snake and update food count for width calculation
     this.playerSnake.grow(growthAmount);
+    this.playerSnake.setFoodEaten(this.foodEaten);
 
     // Play a satisfying sound effect (we'll add audio later)
     // For now, just log to console
-    console.log(`Food eaten! Score: ${this.score}, Length: ${this.playerSnake.getLength()}`);
+    console.log(`Food eaten! Score: ${this.score}, Length: ${this.playerSnake.getLength()}, Food eaten: ${this.foodEaten}`);
   }
 
   updateUI() {

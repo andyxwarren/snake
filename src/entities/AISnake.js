@@ -135,24 +135,19 @@ export default class AISnake extends Snake {
     );
   }
 
-  // Override update to use AI speed
+  // Override update to use AI movement instead of player input
   update() {
-    // Record current head position
-    this.positionHistory.unshift({
-      x: this.head.x,
-      y: this.head.y
-    });
+    // Update segment positions to follow the head and previous segments
+    this.updateSegments();
 
-    // Limit history length to prevent memory issues
-    if (this.positionHistory.length > this.bodyLength) {
-      this.positionHistory.length = this.bodyLength;
-    }
-
-    // Render the body
+    // Render the body with discrete circles
     this.renderBody();
 
-    // Movement is handled by updateAI, not here
-    // But we still need to apply velocity for AI
+    // Update head scale based on width progression
+    this.updateHeadScale();
+
+    // Movement is handled by updateAI and applyMovement
+    // AI doesn't use the parent's velocityFromRotation
     this.applyMovement();
   }
 }
